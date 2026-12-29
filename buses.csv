@@ -1,0 +1,9 @@
+bus,name,has_gen,has_load
+0,nuclear,True,False
+1,hydro,True,True
+2,wind1,True,False
+3,wind2,True,False
+4,solar,True,True
+5,storage,True,False
+6,gas,True,False
+7,load,False,True

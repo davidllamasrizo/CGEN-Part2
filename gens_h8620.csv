@@ -1,0 +1,8 @@
+bus_name,tech,p_mw
+nuclear,nuclear,248.65297733418808
+hydro,hydro,36.954246666666656
+wind1,wind,190.56157239881324
+wind2,wind,190.56157239881324
+solar,solar,0.0
+storage,storage,0.0
+gas,gas,191.84521370151873
