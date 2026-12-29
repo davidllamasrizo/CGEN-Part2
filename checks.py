@@ -84,3 +84,57 @@ def check_line_currents(results_line, line_params):
 # ============================================================
 # END OF STEP 10B
 # ============================================================
+
+
+# ============================================================
+# STEP 11A: TRANSMISSION LOSSES AND EFFICIENCY
+# ============================================================
+
+def calculate_losses_and_efficiency(results_line, results_bus, net):
+    """
+    Calculate total active power losses and transmission efficiency.
+
+    Parameters
+    ----------
+    results_line : pandas.DataFrame
+        Line results from pandapower.
+    results_bus : pandas.DataFrame
+        Bus results from pandapower.
+    net : pandapower network
+        Solved pandapower network.
+
+    Returns
+    -------
+    dict
+        Total losses, generated power, load power and efficiency.
+    """
+
+    # Total active power losses in MW
+    total_losses_mw = results_line["pl_mw"].sum()
+
+    # Total active power generated in MW
+    total_generation_mw = net.res_gen["p_mw"].sum()
+
+    # Include external grid generation (slack bus)
+    total_generation_mw += net.res_ext_grid["p_mw"].sum()
+
+    # Total active power consumed by loads in MW
+    total_load_mw = net.res_load["p_mw"].sum()
+
+    # Transmission efficiency
+    efficiency_percent = (
+        total_load_mw / total_generation_mw
+    ) * 100
+
+    return {
+        "total_losses_mw": total_losses_mw,
+        "total_generation_mw": total_generation_mw,
+        "total_load_mw": total_load_mw,
+        "efficiency_percent": efficiency_percent
+    }
+
+
+# ============================================================
+# END OF STEP 11A
+# ============================================================
+
