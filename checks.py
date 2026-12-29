@@ -87,38 +87,27 @@ def check_line_currents(results_line, line_params):
 
 
 # ============================================================
-# STEP 11A: TRANSMISSION LOSSES AND EFFICIENCY
+# STEP 11: TRANSMISSION LOSSES AND EFFICIENCY
 # ============================================================
 
-def calculate_losses_and_efficiency(results_line, results_bus, net):
+def calculate_losses_and_efficiency(results_line, net):
     """
     Calculate total active power losses and transmission efficiency.
-
-    Parameters
-    ----------
-    results_line : pandas.DataFrame
-        Line results from pandapower.
-    results_bus : pandas.DataFrame
-        Bus results from pandapower.
-    net : pandapower network
-        Solved pandapower network.
-
-    Returns
-    -------
-    dict
-        Total losses, generated power, load power and efficiency.
     """
 
-    # Total active power losses in MW
+    # Total active power losses in transmission lines
     total_losses_mw = results_line["pl_mw"].sum()
 
-    # Total active power generated in MW
-    total_generation_mw = net.res_gen["p_mw"].sum()
+    # Generation from conventional generators
+    generator_power_mw = net.res_gen["p_mw"].sum()
 
-    # Include external grid generation (slack bus)
-    total_generation_mw += net.res_ext_grid["p_mw"].sum()
+    # Generation supplied by the slack bus (gas)
+    slack_power_mw = net.res_ext_grid["p_mw"].sum()
 
-    # Total active power consumed by loads in MW
+    # Total power supplied to the network
+    total_generation_mw = generator_power_mw + slack_power_mw
+
+    # Total active power consumed by loads
     total_load_mw = net.res_load["p_mw"].sum()
 
     # Transmission efficiency
@@ -126,13 +115,25 @@ def calculate_losses_and_efficiency(results_line, results_bus, net):
         total_load_mw / total_generation_mw
     ) * 100
 
+    # Percentage of power lost
+    losses_percent = (
+        total_losses_mw / total_generation_mw
+    ) * 100
+
     return {
-        "total_losses_mw": total_losses_mw,
+        "generator_power_mw": generator_power_mw,
+        "slack_power_mw": slack_power_mw,
         "total_generation_mw": total_generation_mw,
         "total_load_mw": total_load_mw,
-        "efficiency_percent": efficiency_percent
+        "total_losses_mw": total_losses_mw,
+        "efficiency_percent": efficiency_percent,
+        "losses_percent": losses_percent
     }
 
+
+# ============================================================
+# END OF STEP 11
+# ============================================================
 
 # ============================================================
 # END OF STEP 11A
