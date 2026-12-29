@@ -53,22 +53,10 @@ def check_line_currents(results_line, line_params):
     """
     Check whether line currents are below the maximum
     admissible current of each conductor.
-
-    Parameters
-    ----------
-    results_line : pandas.DataFrame
-        Line results from pandapower.
-    line_params : pandas.DataFrame
-        Line parameters including maximum current ratings.
-
-    Returns
-    -------
-    pandas.DataFrame
-        Current values, maximum ratings and compliance status.
     """
 
     current_checks = results_line[
-        ["line", "i_ka", "loading_percent"]
+        ["line", "i_from_ka", "i_to_ka", "loading_percent"]
     ].copy()
 
     current_checks = current_checks.merge(
@@ -77,9 +65,15 @@ def check_line_currents(results_line, line_params):
         how="left"
     )
 
+    # Use the highest current at either end of the line
+    current_checks["max_current_ka"] = current_checks[
+        ["i_from_ka", "i_to_ka"]
+    ].max(axis=1)
+
     current_checks["status"] = current_checks.apply(
         lambda row: "OK"
-        if row["i_ka"] <= row["max_i_ka"]
+        if pd.notna(row["max_i_ka"])
+        and row["max_current_ka"] <= row["max_i_ka"]
         else "NOT OK",
         axis=1
     )
