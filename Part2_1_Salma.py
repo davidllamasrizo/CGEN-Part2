@@ -92,10 +92,19 @@ lines = top.load_lines()
 print("\nStep 3 - Lines")
 print(lines[["line", "from_bus", "to_bus", "length_km", "line_type", "conductor"]])
 
-for case in ("max", "min"):
+
+for case in hours:
     gens, loads = results[case]
-    top.plot_single_line(buses, lines, gens, loads,
-                         save_path=f"single_line_diagram_{case}.png")
-    print(f"saved single_line_diagram_{case}.png")
+    h = hours[case]
+
+    top.plot_single_line(
+        buses,
+        lines,
+        gens,
+        loads,
+        save_path=f"single_line_diagram_h{h}.png"
+    )
+
+    print(f"saved single_line_diagram_h{h}.png")
 
 plt.show()
