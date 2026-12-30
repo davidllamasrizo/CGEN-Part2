@@ -256,34 +256,71 @@ def save_outputs(pu_gens, pu_loads, pu_lines, results_bus, results_line, hour):
 # ---------------------------------------------------------------
 # Driver: read inputs and run the whole thing
 # ---------------------------------------------------------------
+
+# ---------------------------------------------------------------
+# Driver: run the load-flow for the four critical hours
+# ---------------------------------------------------------------
 if __name__ == "__main__":
-    HOUR = 524                                   # peak-demand hour (group decision)
+
+    HOURS = [524, 8620, 40, 6106]
 
     print("Voltage level:", V_KV, "kV  |  Base power:", S_BASE_MVA, "MVA")
     print(f"Z_base = {Z_BASE_OHM:.1f} ohm  |  I_base = {I_BASE_KA:.4f} kA")
 
-    buses       = pd.read_csv("buses.csv")
-    gens        = pd.read_csv(f"gens_h{HOUR}.csv")
-    loads       = pd.read_csv(f"loads_h{HOUR}.csv")
+    # Common network data
+    buses = pd.read_csv("buses.csv")
     line_params = pd.read_csv("line_parameters.csv")
 
-    # ---- Step 7: per unit ----------------------------------------------
-    pu_gens, pu_loads, pu_lines = to_per_unit(gens, loads, line_params)
-    print(f"\nStep 7 - Per-unit tables (S_base = {S_BASE_MVA} MVA)")
-    print("\npu_gens:");  print(pu_gens.round(4).to_string(index=False))
-    print("\npu_loads:"); print(pu_loads.round(4).to_string(index=False))
-    print("\npu_lines:"); print(pu_lines.round(4).to_string(index=False))
+    for HOUR in HOURS:
 
-    # ---- Step 8: build the case ----------------------------------------
-    net, bus_idx = build_case(buses, gens, loads, line_params)
-    print(f"\nStep 8 - pandapower network built ({len(net.bus)} buses,"
-          f" {len(net.gen)} gens, {len(net.load)} loads, {len(net.line)} lines,"
-          f" slack = {SLACK_BUS})")
+        print("\n" + "=" * 60)
+        print(f"LOAD-FLOW FOR HOUR {HOUR}")
+        print("=" * 60)
 
-    # ---- Step 9: run the load flow -------------------------------------
-    results_bus, results_line = run_loadflow(net)
-    print("\nStep 9 - Load-flow results")
-    print("\nresults_bus:");  print(results_bus.round(4).to_string(index=False))
-    print("\nresults_line:"); print(results_line.round(3).to_string(index=False))
+        # Read generation and demand for the selected hour
+        gens = pd.read_csv(f"gens_h{HOUR}.csv")
+        loads = pd.read_csv(f"loads_h{HOUR}.csv")
 
-    save_outputs(pu_gens, pu_loads, pu_lines, results_bus, results_line, HOUR)
+        # Step 7: Per-unit conversions
+        pu_gens, pu_loads, pu_lines = to_per_unit(
+            gens, loads, line_params
+        )
+
+        print(f"\nStep 7 - Per-unit tables for hour {HOUR}")
+        print("\npu_gens:")
+        print(pu_gens.round(4).to_string(index=False))
+
+        print("\npu_loads:")
+        print(pu_loads.round(4).to_string(index=False))
+
+        # Step 8: Build the pandapower network
+        net, bus_idx = build_case(
+            buses, gens, loads, line_params
+        )
+
+        print(
+            f"\nStep 8 - Network built for hour {HOUR} "
+            f"({len(net.bus)} buses, {len(net.gen)} gens, "
+            f"{len(net.load)} loads, {len(net.line)} lines)"
+        )
+
+        # Step 9: Run the load-flow
+        results_bus, results_line = run_loadflow(net)
+
+        print(f"\nStep 9 - Results for hour {HOUR}")
+        print("\nresults_bus:")
+        print(results_bus.round(4).to_string(index=False))
+
+        print("\nresults_line:")
+        print(results_line.round(3).to_string(index=False))
+
+        # Save results with the hour in the filenames
+        save_outputs(
+            pu_gens,
+            pu_loads,
+            pu_lines,
+            results_bus,
+            results_line,
+            HOUR
+        )
+
