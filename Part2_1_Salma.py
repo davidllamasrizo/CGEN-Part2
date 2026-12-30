@@ -26,12 +26,27 @@ print("Voltage level:", V_KV, "kV  |  Base power:", S_BASE_MVA, "MVA")
 print("Buses:", BUS_NAMES)
 print("Power factor of the loads:", POWER_FACTOR, " |  Demand share:", DEMAND_SHARE)
 
+
 # ---------------------------------------------------------------
-# Step 1 - Hours of maximum and minimum demand (from Part 1)
+# Step 1 - Selection of the four critical hours
 # ---------------------------------------------------------------
-df, demand = top.load_part1_results()          # hourly dispatch of Part 1
-hours = {"max": top.select_hour(df, demand, "max"),
-         "min": top.select_hour(df, demand, "min")}
+df, demand = top.load_part1_results()  # hourly dispatch of Part 1
+
+hours = {
+    "max": top.select_hour(df, demand, "max"),  # h524
+    "min": top.select_hour(df, demand, "min"),  # h8620
+    "high_renewables_curtailment": 40,          # h40
+    "high_gas_dependency": 6106,                # h6106
+}
+
+print("\nStep 1 - Chosen hours")
+for case, h in hours.items():
+    t_utc = pd.Timestamp("2025-01-01") + pd.Timedelta(hours=h)
+    print(
+        f"  {case}: hour {h}, "
+        f"{t_utc:%d %b %H:%M} UTC, "
+        f"demand {demand[h] / 1000:.1f} MW"
+    )
 
 print("\nStep 1 - Chosen hours")
 for case, h in hours.items():
