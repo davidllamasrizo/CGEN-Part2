@@ -135,7 +135,90 @@ def calculate_losses_and_efficiency(results_line, net):
 # END OF STEP 11
 # ============================================================
 
+
 # ============================================================
-# END OF STEP 11A
+# DRIVER: CHECK THE FOUR CRITICAL HOURS
 # ============================================================
+
+if __name__ == "__main__":
+
+    from loadflow import build_case, run_loadflow
+
+    HOURS = [524, 8620, 40, 6106]
+
+    buses = pd.read_csv("buses.csv")
+    line_params = pd.read_csv("line_parameters.csv")
+
+    summary = []
+
+    for hour in HOURS:
+
+        print("\n" + "=" * 60)
+        print(f"CHECKS FOR HOUR {hour}")
+        print("=" * 60)
+
+        gens = pd.read_csv(f"gens_h{hour}.csv")
+        loads = pd.read_csv(f"loads_h{hour}.csv")
+
+        # Rebuild and solve the network for this hour
+        net, bus_idx = build_case(
+            buses, gens, loads, line_params
+        )
+
+        results_bus, results_line = run_loadflow(net)
+
+        # Step 10A - Voltage checks
+        voltage_checks = check_voltages(results_bus)
+        voltage_checks.to_csv(
+            f"voltage_checks_h{hour}.csv",
+            index=False
+        )
+
+        # Step 10B - Line current checks
+        current_checks = check_line_currents(
+            results_line, line_params
+        )
+        current_checks.to_csv(
+            f"current_checks_h{hour}.csv",
+            index=False
+        )
+
+        # Step 11 - Losses and efficiency
+        losses = calculate_losses_and_efficiency(
+            results_line, net
+        )
+
+        # Summary for comparison
+        summary.append({
+            "hour": hour,
+            "min_voltage_pu": results_bus["vm_pu"].min(),
+            "max_voltage_pu": results_bus["vm_pu"].max(),
+            "voltage_violations": (
+                voltage_checks["status"] == "NOT OK"
+            ).sum(),
+            "max_line_loading_percent": (
+                results_line["loading_percent"].max()
+            ),
+            "line_current_violations": (
+                current_checks["status"] == "NOT OK"
+            ).sum(),
+            "total_losses_mw": losses["total_losses_mw"],
+            "efficiency_percent": losses["efficiency_percent"],
+            "losses_percent": losses["losses_percent"],
+        })
+
+        print(f"Checks completed for hour {hour}")
+
+    # Save the comparison table
+    summary_df = pd.DataFrame(summary)
+
+    summary_df.to_csv(
+        "comparison_summary_4_hours.csv",
+        index=False
+    )
+
+    print("\nCOMPARISON SUMMARY")
+    print(summary_df.round(4).to_string(index=False))
+
+    print("\nSaved comparison_summary_4_hours.csv")
 
